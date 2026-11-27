@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>不明着信 検索＆記録メモ</title>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --card: #ffffff;
+      --text: #1e293b;
+      --muted: #64748b;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --border: #e2e8f0;
+      --danger: #dc2626;
+      --warn: #d97706;
+      --ok: #16a34a;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Hiragino Sans", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    .container {
+      max-width: 720px;
+      margin: 0 auto;
+      padding: 16px;
+    }
+    h1 {
+      font-size: 1.25rem;
+      margin: 0 0 12px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 14px;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.04);
+    }
+    label {
+      display: block;
+      font-size: 0.85rem;
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+    input[type="text"], input[type="tel"], select, textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 1rem;
+      margin-bottom: 10px;
+      background: #fff;
+    }
+    .row-check {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 12px;
+      font-size: 0.9rem;
+    }
+    .btn-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    button {
+      border: none;
+      border-radius: 8px;
+      padding: 10px 14px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+      flex: 1;
+      min-width: 160px;
+    }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-secondary {
+      background: #e2e8f0;
+      color: var(--text);
+    }
+    .btn-danger {
+      background: #fee2e2;
+      color: var(--danger);
+      padding: 6px 10px;
+      font-size: 0.8rem;
+    }
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      background: #e2e8f0;
+      color: var(--text);
+      margin-right: 6px;
+    }
+    .spam-高 { background: #fee2e2; color: var(--danger); }
+    .spam-中 { background: #fef3c7; color: var(--warn); }
+    .spam-低 { background: #dcfce7; color: var(--ok); }
+    .item {
+      border-top: 1px solid var(--border);
+      padding-top: 12px;
+      margin-top: 12px;
+    }
+    .item:first-child { border-top: none; padding-top: 0; margin-top: 0; }
+    .phone-title {
+      font-size: 1.05rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .muted { color: var(--muted); font-size: 0.85rem; }
+    .filter-bar {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+    }
+    .filter-bar input { flex: 1; min-width: 160px; margin-bottom: 0; }
+    .filter-bar select { width: auto; min-width: 140px; margin-bottom: 0; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>不明着信 検索＆記録メモ</h1>
+
+    <div class="card">
+      <form id="lookupForm">
+        <label for="phoneInput">着信した電話番号</label>
+        <input id="phoneInput" type="tel" placeholder="例: 03-1234-5678 / 08012345678" required />
+
+        <label for="memoInput">メモ（任意）</label>
+        <input id="memoInput" type="text" placeholder="例: 不在着信・留守電なし / 宅配予定あり" />
+
+        <label class="row-check">
+          <input id="callbackInput" type="checkbox" />
+          折り返し連絡が必要
+        </label>
+
+        <div class="btn-row">
+          <button type="submit" class="btn-primary">判定して記録する</button>
+          <button type="button" id="webSearchBtn" class="btn-secondary">Googleで番号検索を開く</button>
+        </div>
+      </form>
+      <p id="statusMsg" class="muted" style="margin:8px 0 0;"></p>
+    </div>
+
+    <div class="card">
+      <div class="filter-bar">
+        <input id="searchQuery" type="text" placeholder="番号・発信元・メモで絞り込み" />
+        <select id="categoryFilter">
+          <option value="すべて">すべて</option>
+          <option value="宅配・物流">宅配・物流</option>
+          <option value="金融・行政">金融・行政</option>
+          <option value="営業・勧誘">営業・勧誘</option>
+          <option value="迷惑・詐欺注意">迷惑・詐欺注意</option>
+          <option value="不明・その他">不明・その他</option>
+        </select>
+      </div>
+      <div id="recordsList"><p class="muted">読み込み中...</p></div>
+    </div>
+  </div>
+
+  <script>
+    const lookupForm = document.getElementById("lookupForm");
+    const phoneInput = document.getElementById("phoneInput");
+    const memoInput = document.getElementById("memoInput");
+    const callbackInput = document.getElementById("callbackInput");
+    const statusMsg = document.getElementById("statusMsg");
+    const recordsList = document.getElementById("recordsList");
+    const searchQuery = document.getElementById("searchQuery");
+    const categoryFilter = document.getElementById("categoryFilter");
+    const webSearchBtn = document.getElementById("webSearchBtn");
+
+    webSearchBtn.addEventListener("click", () => {
+      const val = phoneInput.value.trim();
+      if (!val) {
+        statusMsg.textContent = "先に電話番号を入力してください。";
+        return;
+      }
+      const q = encodeURIComponent(`"${val}" 電話番号`);
+      window.open(`https://www.google.com/search?q=${q}`, "_blank", "noopener");
+    });
+
+    lookupForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      statusMsg.textContent = "解析・保存中...";
+      try {
+        const res = await fetch("/api/lookup", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            phone_number: phoneInput.value,
+            memo: memoInput.value,
+            callback_needed: callbackInput.checked
+          })
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          statusMsg.textContent = data.detail || "エラーが発生しました。";
+          return;
+        }
+        statusMsg.textContent = data.is_existing
+          ? `既存レコードを更新しました（着信回数: ${data.record.call_count}回）`
+          : `新規記録を保存しました: ${data.record.display_number}`;
+        phoneInput.value = "";
+        memoInput.value = "";
+        callbackInput.checked = false;
+        await loadRecords();
+      } catch {
+        statusMsg.textContent = "通信エラーが発生しました。";
+      }
+    });
+
+    async function updateCategory(id, category) {
+      await fetch(`/api/calls/${id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ category })
+      });
+      await loadRecords();
+    }
+
+    async function deleteRecord(id) {
+      await fetch(`/api/calls/${id}`, { method: "DELETE" });
+      await loadRecords();
+    }
+
+    async function loadRecords() {
+      const params = new URLSearchParams({
+        q: searchQuery.value,
+        category: categoryFilter.value
+      });
+      const res = await fetch(`/api/calls?${params.toString()}`);
+      const data = await res.json();
+      const items = data.items || [];
+
+      if (!items.length) {
+        recordsList.innerHTML = '<p class="muted">該当する記録はありません。</p>';
+        return;
+      }
+
+      const categories = ["宅配・物流", "金融・行政", "営業・勧誘", "迷惑・詐欺注意", "不明・その他"];
+      recordsList.innerHTML = items.map(item => `
+        <div class="item">
+          <div class="phone-title">
+            <div>
+              <a href="tel:${item.phone_number}">${item.display_number}</a>
+              <span class="badge spam-${item.spam_level}">迷惑度: ${item.spam_level}</span>
+              <span class="badge">${item.category}</span>
+              ${item.callback_needed ? '<span class="badge" style="background:#dbeafe;color:#1d4ed8;">要折り返し</span>' : ''}
+            </div>
+            <button class="btn-danger" onclick="deleteRecord(${item.id})">削除</button>
+          </div>
+          <div style="margin-top:4px;font-weight:600;">${escapeHtml(item.caller_name)} <span class="muted">（${item.call_count}回）</span></div>
+          <div class="muted" style="margin-top:2px;">${escapeHtml(item.summary)}</div>
+          ${item.memo ? `<div style="margin-top:6px;">メモ: ${escapeHtml(item.memo)}</div>` : ''}
+          <div style="margin-top:8px;">
+            <select style="width:auto;padding:4px 8px;font-size:0.85rem;margin-bottom:0;" onchange="updateCategory(${item.id}, this.value)">
+              ${categories.map(c => `<option value="${c}" ${c === item.category ? "selected" : ""}>${c}</option>`).join("")}
+            </select>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    searchQuery.addEventListener("input", loadRecords);
+    categoryFilter.addEventListener("change", loadRecords);
+    loadRecords();
+  </script>
+</body>
+</html>
