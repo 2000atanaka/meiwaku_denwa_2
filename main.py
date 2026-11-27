@@ -97,7 +97,7 @@ async def analyze_phone_with_gemini(digits: str, display: str, memo: str) -> dic
 - summary: 120文字以内の簡潔なメモ案
 """
         response = client.models.generate_content(
-            model="gemini-2.5-flash",
+            model="gemini-3.8-flash",
             contents=prompt,
             config={"response_mime_type": "application/json"},
         )
